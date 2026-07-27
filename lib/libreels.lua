@@ -367,6 +367,77 @@ reels.save_project = function(txt)
   filesel = false
 end
 
+reels.midi_event = function(cc, val, ch)
+  if not reels.active then return end
+  if filesel then return end
+
+  local ch_filter = params:get("midi_channel")
+  if ch_filter and ch_filter > 0 and ch and (ch_filter - 1) ~= ch then return end
+
+  local cc_new    = params:get("midi_cc_new_reel")
+  local cc_change = params:get("midi_cc_change_reel")
+  local cc_play   = params:get("midi_cc_play")
+  local cc_rec    = params:get("midi_cc_arm_rec")
+  local cc_speed  = params:get("midi_cc_speed")
+  local cc_overdub = params:get("midi_cc_overdub")
+  local cc_threshold = params:get("midi_cc_threshold")
+
+  if cc == 0 then return end
+
+  local sel = reel.track.selected
+  local triggered = val >= 64
+
+  if cc == cc_new and triggered then
+    reels.new_reel()
+  elseif cc == cc_change then
+    if (not recording and not reel.track.rec[sel]) then
+      local target = util.clamp(math.floor(val / 32) + 1, 1, total_tracks)
+      reel.track.selected = target
+      if mounted then reels.update_params_list() end
+      if ui.cursor.x ~= ui.cursor.bind[sel] then
+        ui.cursor.x = ui.cursor.x + 1
+      end
+    end
+  elseif cc == cc_play then
+    if val >= 64 then
+      reels.play(true)
+    else
+      reels.play(false)
+    end
+  elseif cc == cc_rec then
+    if settings == false and mounted then
+      if val >= 64 then
+        reel.track.rec[sel] = true
+        reel.rec.arm = true
+        reels.mute(sel, false)
+      else
+        reel.track.rec[sel] = false
+        reel.rec.arm = false
+        reels.rec(sel, false)
+      end
+    end
+  elseif cc == cc_speed then
+    speed = util.clamp(util.round((val - 64) / 64 * 0.8, 0.001), -0.8, 0.8)
+    if speed < 0 then
+      reel.playback.reverse = true
+    else
+      reel.playback.reverse = false
+    end
+    for i=1, total_tracks do
+      reels.update_rate(i)
+    end
+  elseif cc == cc_overdub then
+    rec_vol = util.clamp(val / 127, 0, 1)
+    params:set("monitor_level", rec_vol)
+    audio.level_adc_cut(rec_vol)
+    softcut.rec_level(reel.track.selected, rec_vol)
+    reels.update_params_list()
+  elseif cc == cc_threshold then
+    reel.rec.threshold = math.floor(util.clamp(val / 127 * 60, 0, 60))
+    reels.update_params_list()
+  end
+end
+
 reels.init = function()
   audio.level_cut(1)
   audio.level_adc_cut(1)
@@ -415,8 +486,7 @@ reels.init = function()
     softcut.buffer(i,1)
     softcut.enable(i, 1)
     reels.update_rate(i)
-    
-   
+
 
     softcut.filter_br(i, 0)
     softcut.filter_dry(i, 1);
@@ -424,19 +494,19 @@ reels.init = function()
     softcut.filter_lp(i, 0);
     softcut.filter_bp(i, 0);
     softcut.filter_rq(i, 0);
-        
+
     softcut.phase_quant(i, 0.01)
-    
+
     params:add_control(i.."vol", i.." Volume", controlspec.new(0, 1, 'lin', 0, 1, ""))
     params:set_action(i.."vol", function(x) reel.track.level[i]  = x softcut.level(i, reel.track.level[i]) reels.update_params_list() end)
 
     params:add_control(i.."pan", i.." Pan", controlspec.new(-1, 1, 'lin', 0, 0, ""))
     params:set_action(i.."pan", function(x) softcut.pan(i,x) end)
-    
+
     params:add_separator()
 
   end
-  
+
 
   -- reel graphics
   for i=1, 6 do
@@ -466,6 +536,34 @@ reels.init = function()
   reels.update:start()
   --
   if reels.active then params:set("tape_switch", 2) else params:set("tape_switch", 1) end
+
+  -- midi cc mapping
+  params:add_separator("reels_midi", "reels midi")
+  params:add_number("midi_channel", "midi channel", 0, 16, 0)
+  params:add_number("midi_cc_new_reel", "cc new reel", 0, 127, 20)
+  params:add_number("midi_cc_change_reel", "cc change reel", 0, 127, 21)
+  params:add_number("midi_cc_play", "cc play/pause", 0, 127, 22)
+  params:add_number("midi_cc_arm_rec", "cc arm rec", 0, 127, 23)
+  params:add_number("midi_cc_speed", "cc speed", 0, 127, 24)
+  params:add_number("midi_cc_overdub", "cc overdub", 0, 127, 25)
+  params:add_number("midi_cc_threshold", "cc threshold", 0, 127, 26)
+
+  local function connect_midi_device(dev)
+    dev.event = function(data)
+      local d = midi.to_msg(data)
+      if d and d.type == "cc" then
+        reels.midi_event(d.cc, d.val, d.ch)
+      end
+    end
+  end
+
+  for i = 1, #midi.vports do
+    connect_midi_device(midi.connect(i))
+  end
+
+  midi.remove = function(id)
+    print("reels midi device removed: " .. id)
+  end
 end
 
 function reels.update_reel()
