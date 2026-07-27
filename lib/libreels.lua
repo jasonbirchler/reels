@@ -472,12 +472,16 @@ reels.midi_event = function(cc, val, ch)
     softcut.pan(4, util.clamp(val / 64 - 1, -1, 1))
   elseif cc == cc_track_mute[1] then
     if val >= 64 then reels.mute(1, true) else reels.mute(1, false) end
+    reels.update_params_list()
   elseif cc == cc_track_mute[2] then
     if val >= 64 then reels.mute(2, true) else reels.mute(2, false) end
+    reels.update_params_list()
   elseif cc == cc_track_mute[3] then
     if val >= 64 then reels.mute(3, true) else reels.mute(3, false) end
+    reels.update_params_list()
   elseif cc == cc_track_mute[4] then
     if val >= 64 then reels.mute(4, true) else reels.mute(4, false) end
+    reels.update_params_list()
   end
 end
 
