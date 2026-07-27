@@ -22,6 +22,7 @@
 -- cc 26 record threshold
 -- cc 30-33 track 1-4 volume
 -- cc 34-37 track 1-4 pan
+-- cc 38-41 track 1-4 mute
 
 local reels = include('reels/lib/libreels')
 

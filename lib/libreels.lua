@@ -383,6 +383,7 @@ reels.midi_event = function(cc, val, ch)
   local cc_threshold = params:get("midi_cc_threshold")
   local cc_track_vol = { params:get("midi_cc_track_vol_1"), params:get("midi_cc_track_vol_2"), params:get("midi_cc_track_vol_3"), params:get("midi_cc_track_vol_4") }
   local cc_track_pan = { params:get("midi_cc_track_pan_1"), params:get("midi_cc_track_pan_2"), params:get("midi_cc_track_pan_3"), params:get("midi_cc_track_pan_4") }
+  local cc_track_mute = { params:get("midi_cc_track_mute_1"), params:get("midi_cc_track_mute_2"), params:get("midi_cc_track_mute_3"), params:get("midi_cc_track_mute_4") }
 
   if cc == 0 then return end
 
@@ -438,21 +439,29 @@ reels.midi_event = function(cc, val, ch)
     reel.rec.threshold = math.floor(util.clamp(val / 127 * 60, 0, 60))
     reels.update_params_list()
   elseif cc == cc_track_vol[1] then
-    reel.track.level[1] = util.clamp(val / 127, 0, 1)
-    softcut.level(1, reel.track.level[1])
-    reels.update_params_list()
+    if not reel.track.mute[1] then
+      reel.track.level[1] = util.clamp(val / 127, 0, 1)
+      softcut.level(1, reel.track.level[1])
+      reels.update_params_list()
+    end
   elseif cc == cc_track_vol[2] then
-    reel.track.level[2] = util.clamp(val / 127, 0, 1)
-    softcut.level(2, reel.track.level[2])
-    reels.update_params_list()
+    if not reel.track.mute[2] then
+      reel.track.level[2] = util.clamp(val / 127, 0, 1)
+      softcut.level(2, reel.track.level[2])
+      reels.update_params_list()
+    end
   elseif cc == cc_track_vol[3] then
-    reel.track.level[3] = util.clamp(val / 127, 0, 1)
-    softcut.level(3, reel.track.level[3])
-    reels.update_params_list()
+    if not reel.track.mute[3] then
+      reel.track.level[3] = util.clamp(val / 127, 0, 1)
+      softcut.level(3, reel.track.level[3])
+      reels.update_params_list()
+    end
   elseif cc == cc_track_vol[4] then
-    reel.track.level[4] = util.clamp(val / 127, 0, 1)
-    softcut.level(4, reel.track.level[4])
-    reels.update_params_list()
+    if not reel.track.mute[4] then
+      reel.track.level[4] = util.clamp(val / 127, 0, 1)
+      softcut.level(4, reel.track.level[4])
+      reels.update_params_list()
+    end
   elseif cc == cc_track_pan[1] then
     softcut.pan(1, util.clamp(val / 64 - 1, -1, 1))
   elseif cc == cc_track_pan[2] then
@@ -461,6 +470,14 @@ reels.midi_event = function(cc, val, ch)
     softcut.pan(3, util.clamp(val / 64 - 1, -1, 1))
   elseif cc == cc_track_pan[4] then
     softcut.pan(4, util.clamp(val / 64 - 1, -1, 1))
+  elseif cc == cc_track_mute[1] then
+    if val >= 64 then reels.mute(1, true) else reels.mute(1, false) end
+  elseif cc == cc_track_mute[2] then
+    if val >= 64 then reels.mute(2, true) else reels.mute(2, false) end
+  elseif cc == cc_track_mute[3] then
+    if val >= 64 then reels.mute(3, true) else reels.mute(3, false) end
+  elseif cc == cc_track_mute[4] then
+    if val >= 64 then reels.mute(4, true) else reels.mute(4, false) end
   end
 end
 
@@ -581,6 +598,10 @@ reels.init = function()
   params:add_number("midi_cc_track_pan_2", "cc track 2 pan", 0, 127, 35)
   params:add_number("midi_cc_track_pan_3", "cc track 3 pan", 0, 127, 36)
   params:add_number("midi_cc_track_pan_4", "cc track 4 pan", 0, 127, 37)
+  params:add_number("midi_cc_track_mute_1", "cc track 1 mute", 0, 127, 38)
+  params:add_number("midi_cc_track_mute_2", "cc track 2 mute", 0, 127, 39)
+  params:add_number("midi_cc_track_mute_3", "cc track 3 mute", 0, 127, 40)
+  params:add_number("midi_cc_track_mute_4", "cc track 4 mute", 0, 127, 41)
 
   local function connect_midi_device(dev)
     dev.event = function(data)
