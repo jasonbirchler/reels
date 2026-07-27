@@ -381,6 +381,8 @@ reels.midi_event = function(cc, val, ch)
   local cc_speed  = params:get("midi_cc_speed")
   local cc_overdub = params:get("midi_cc_overdub")
   local cc_threshold = params:get("midi_cc_threshold")
+  local cc_track_vol = { params:get("midi_cc_track_vol_1"), params:get("midi_cc_track_vol_2"), params:get("midi_cc_track_vol_3"), params:get("midi_cc_track_vol_4") }
+  local cc_track_pan = { params:get("midi_cc_track_pan_1"), params:get("midi_cc_track_pan_2"), params:get("midi_cc_track_pan_3"), params:get("midi_cc_track_pan_4") }
 
   if cc == 0 then return end
 
@@ -435,6 +437,30 @@ reels.midi_event = function(cc, val, ch)
   elseif cc == cc_threshold then
     reel.rec.threshold = math.floor(util.clamp(val / 127 * 60, 0, 60))
     reels.update_params_list()
+  elseif cc == cc_track_vol[1] then
+    reel.track.level[1] = util.clamp(val / 127, 0, 1)
+    softcut.level(1, reel.track.level[1])
+    reels.update_params_list()
+  elseif cc == cc_track_vol[2] then
+    reel.track.level[2] = util.clamp(val / 127, 0, 1)
+    softcut.level(2, reel.track.level[2])
+    reels.update_params_list()
+  elseif cc == cc_track_vol[3] then
+    reel.track.level[3] = util.clamp(val / 127, 0, 1)
+    softcut.level(3, reel.track.level[3])
+    reels.update_params_list()
+  elseif cc == cc_track_vol[4] then
+    reel.track.level[4] = util.clamp(val / 127, 0, 1)
+    softcut.level(4, reel.track.level[4])
+    reels.update_params_list()
+  elseif cc == cc_track_pan[1] then
+    softcut.pan(1, util.clamp(val / 64 - 1, -1, 1))
+  elseif cc == cc_track_pan[2] then
+    softcut.pan(2, util.clamp(val / 64 - 1, -1, 1))
+  elseif cc == cc_track_pan[3] then
+    softcut.pan(3, util.clamp(val / 64 - 1, -1, 1))
+  elseif cc == cc_track_pan[4] then
+    softcut.pan(4, util.clamp(val / 64 - 1, -1, 1))
   end
 end
 
@@ -547,6 +573,14 @@ reels.init = function()
   params:add_number("midi_cc_speed", "cc speed", 0, 127, 24)
   params:add_number("midi_cc_overdub", "cc overdub", 0, 127, 25)
   params:add_number("midi_cc_threshold", "cc threshold", 0, 127, 26)
+  params:add_number("midi_cc_track_vol_1", "cc track 1 vol", 0, 127, 30)
+  params:add_number("midi_cc_track_vol_2", "cc track 2 vol", 0, 127, 31)
+  params:add_number("midi_cc_track_vol_3", "cc track 3 vol", 0, 127, 32)
+  params:add_number("midi_cc_track_vol_4", "cc track 4 vol", 0, 127, 33)
+  params:add_number("midi_cc_track_pan_1", "cc track 1 pan", 0, 127, 34)
+  params:add_number("midi_cc_track_pan_2", "cc track 2 pan", 0, 127, 35)
+  params:add_number("midi_cc_track_pan_3", "cc track 3 pan", 0, 127, 36)
+  params:add_number("midi_cc_track_pan_4", "cc track 4 pan", 0, 127, 37)
 
   local function connect_midi_device(dev)
     dev.event = function(data)

@@ -20,6 +20,8 @@
 -- cc 24 playback speed
 -- cc 25 overdub volume
 -- cc 26 record threshold
+-- cc 30-33 track 1-4 volume
+-- cc 34-37 track 1-4 pan
 
 local reels = include('reels/lib/libreels')
 
